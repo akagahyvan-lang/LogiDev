@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paroi de douche 90° – 2 fixes + 2 coulissants</title>
 <style>
@@ -187,6 +188,17 @@ function persp(){
  return `<figure><svg viewBox='${x0} ${y0} ${L1*c+14-x0} ${yy+24-y0}'>${o}</svg><figcaption><b>Perspective</b> · ● poignée (bouton) · ○ trous des galets (rail) · * passage libre : P1 ${r(A.pl)} cm / P2 ${r(B.pl)} cm</figcaption></figure>`}
 function calc(){
  const ps=pieces(),A=[],wm=v('wmax'),hm=v('hmax'),dm=v('dmin');
+ if(v('L1')<=0)A.push('Ouverture 1 : saisissez une largeur supérieure à 0 cm.');
+ if(v('L2')<=0)A.push('Ouverture 2 : saisissez une largeur supérieure à 0 cm.');
+ if(v('H')<=0)A.push('Hauteur totale : saisissez une hauteur supérieure à 0 cm.');
+ if(A.length){
+  $('al').innerHTML='<div class="card al">⚠ '+A.join('<br>⚠ ')+'</div>';
+  $('tb').innerHTML='';
+  $('pl').innerHTML='';
+  $('vw').innerHTML='';
+  $('rec').textContent='Mesures invalides : corrigez les ouvertures et la hauteur.';
+  return;
+ }
  ps.forEach(c=>{
   if(c.w<=0||c.h<=0)A.push(c.nom+' : dimension nulle ou négative, ouverture trop petite.');
   if(wm&&c.w>wm)A.push(c.nom+' : largeur '+c.w+' > max '+wm+' cm.');

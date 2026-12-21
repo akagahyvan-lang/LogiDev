@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paramétrage des parois de douche</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
@@ -237,8 +238,7 @@ $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
  else if(b.id==="del"&&PR.parois.length>1){PR.parois.splice(PR.cur,1);go(Math.max(0,PR.cur-1))}
  else if(b.id==="savep")saveProject();else if(b.id==="openp")$("#file").click()});
 async function saveProject(){let dl=null;try{dl=window.claude?await claude.use("downloads"):null}catch(e){}
- if(!dl){stat("L'enregistrement n'est pas disponible dans cette vue.");return}
- try{await dl.save({filename:"Projet_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".json",data:new Blob([JSON.stringify(PR,null,1)],{type:"application/json"})});PR.lastExport=Date.now();save();stat("Projet enregistré dans un fichier.")}catch(e){stat("Enregistrement annulé.")}}
+ try{await downloadFile("Projet_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".json",new Blob([JSON.stringify(PR,null,1)],{type:"application/json"}),"application/json");PR.lastExport=Date.now();save();stat("Projet enregistré dans un fichier.")}catch(e){stat("Enregistrement annulé.")}}
 $("#file").addEventListener("change",async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;
  try{const o=JSON.parse(await fl.text());if(!o||!Array.isArray(o.parois)||!o.parois.length)throw 0;o.id=uid();load(o);sync();save();render();if(VIEW==="d")drawDevis(true);stat("Projet ouvert : "+PR.parois.length+" paroi(s).")}catch(x){stat("Fichier non reconnu.")}});
 
@@ -364,10 +364,17 @@ function toPng(svg,wpx){return new Promise((res,rej)=>{
  img.onload=()=>{const cv=document.createElement("canvas");cv.width=wpx;cv.height=hpx;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,wpx,hpx);g.drawImage(img,0,0);res({url:cv.toDataURL("image/png"),ratio:m[3]/m[2]})};
  img.onerror=()=>rej(new Error("image"));img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(x)))})}
 const stat=t=>{$("#stat").textContent=t};
+async function downloadFile(filename,data,type){
+ try{const dl=window.claude?await claude.use("downloads"):null;if(dl){await dl.save({filename,data});return}}
+ catch(e){if(e&&e.code==="declined")throw e}
+ const blob=data instanceof Blob?data:new Blob([data],{type:type||"application/octet-stream"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=filename;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
 const flatV=(svg)=>{const m=svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);return flat(svg).replace(/ vector-effect="non-scaling-stroke"/g,"").replace(/ stroke-width="(?!1\.5")[\d.]+"/g,"").replace('stroke-width="1.5"',`stroke-width="${(m[2]/420).toFixed(2)}"`)};
 async function exportPdf(){
  let dl=null;try{dl=window.claude?await claude.use("downloads"):null}catch(e){}
- if(!dl){stat("L'export PDF n'est pas disponible dans cette vue.");return}
  if(!window.jspdf){stat("Le moteur PDF n'a pas pu se charger : vérifiez la connexion.");return}
  if(!preflight())return;const b=$("#pdf");b.disabled=true;stat("Création du PDF…");
  const keep=PR.cur,N=PR.parois.length,MT=PR.meta;
@@ -412,7 +419,7 @@ async function exportPdf(){
    [["N°","DÉSIGNATION","IND.","DATE"],[NN(k+2),`PAROI ${S.repere} - ${sums[k].d.slice(0,60)}`,MT.indice,date]].forEach((row,r)=>row.forEach((v,i)=>{const yy=r?73:79;bx(ix[i][0],yy,ix[i][1],6,LG);tx(v,ix[i][0]+1.2,yy+1.9,2.2,{b:1})}));
    cart(`PAROI DE DOUCHE - REPÈRE ${S.repere} - ${M.slide?"COULISSANTE":"POSE "+(U?"PROFILÉ U":"PINCES")}`,`${NN(k+2)}/${NN(N+1)}`);
   }
-  await dl.save({filename:"Projet_"+(MT.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".pdf",data:doc.output("blob")});
+  await downloadFile("Projet_"+(MT.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".pdf",doc.output("blob"),"application/pdf");
   stat(`PDF enregistré : ${N+1} planches${vec?" (vecteur)":""}.`);
  }catch(e){stat(e&&e.code==="declined"?"Enregistrement annulé.":"L'export a échoué : réessayez.")}
  S=PR.parois[keep];PR.cur=keep;render();
@@ -476,7 +483,6 @@ dels.forEach(e=>e.addEventListener(evtOf(e),()=>{if(e.type==="radio"&&!e.checked
 $("#dvParois").addEventListener("input",e=>{const t=e.target;if(t.dataset.pi===undefined)return;PR.parois[+t.dataset.pi][t.dataset.pf]=+t.value||0;save();drawDevis(false)});
 async function devisPdf(d0,ref0,date0){
  let dl=null;try{dl=window.claude?await claude.use("downloads"):null}catch(e){}
- if(!dl){stat("L'export n'est pas disponible dans cette vue.");return}
  if(!window.jspdf){stat("Le moteur PDF n'a pas pu se charger.");return}
  try{const d=d0,D=d.D,doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),m=n=>mon(n,d.dec),date=date0;let y=20;
   const T=(t,x,sz=9,o={})=>{doc.setFont("helvetica",o.b?"bold":"normal");doc.setFontSize(sz);doc.setTextColor(...(o.c||[20,38,43]));doc.text(String(t),x,y,{align:o.a||"left"})};
@@ -496,7 +502,7 @@ async function devisPdf(d0,ref0,date0){
   doc.setDrawColor(20,38,43);doc.line(130,y-4.5,195,y-4.5);nl(1);T("TOTAL TTC",130,11,{b:1});T(`${m(d.ttc)} ${D.dev}`,194,11,{b:1,a:"right"});nl(8);if(D.acompte){T(`Acompte à la commande (${D.acompte} %) : ${m(Math.round(d.ttc*D.acompte/100*10**d.dec)/10**d.dec)} ${D.dev}`,15,9.5,{b:1});nl(6)}if(D.cond)doc.splitTextToSize("Conditions : "+D.cond,180).forEach(x=>{T(x,15,8.5);nl(4.5)});nl(4);
   if(CO.banque){T("Coordonnées bancaires : "+CO.banque,15,8.5);nl(5)}if(CO.mentions)doc.splitTextToSize(CO.mentions,180).forEach(x=>{T(x,15,8,{c:[93,112,117]});nl(4.2)});
   T("TVA et CSS calculées sur le total HT. Dimensions indicatives, à confirmer sur site. Verre trempé de sécurité (EN 12150).",15,7.5,{c:[93,112,117]});
-  await dl.save({filename:"Devis_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".pdf",data:doc.output("blob")});stat("Devis enregistré.")
+  await downloadFile("Devis_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".pdf",doc.output("blob"),"application/pdf");stat("Devis enregistré.")
  }catch(e){stat(e&&e.code==="declined"?"Enregistrement annulé.":"L'export a échoué : réessayez.")}}
 $("#dvPdf").onclick=()=>devisPdf(devisData(),PR.dv.ref,new Date().toLocaleDateString("fr-FR"));
 const fdate=t=>new Date(t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
@@ -543,7 +549,6 @@ $("#logoBox").addEventListener("click",e=>{if(e.target.id==="logoDel"){CO.logo="
 const dxfTxt=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/Ø/g,"D").replace(/[^\x20-\x7e]/g," ");
 $("#dxf").onclick=async()=>{
  let dl=null;try{dl=window.claude?await claude.use("downloads"):null}catch(e){}
- if(!dl){stat("L'export DXF n'est pas disponible dans cette vue.");return}
  if(!preflight())return;
  const E=[],A=(...a)=>E.push(a.join("\n"));
  const line=(x1,y1,x2,y2,l)=>A(0,"LINE",8,l,10,x1,20,y1,30,0,11,x2,21,y2,31,0);
@@ -558,11 +563,10 @@ $("#dxf").onclick=async()=>{
   oy-=hm+300});
  const lay=n=>`0\nLAYER\n2\n${n}\n70\n0\n62\n7\n6\nCONTINUOUS`;
  const dxf=`0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n3\n${["VERRE","PERCAGES","TEXTE"].map(lay).join("\n")}\n0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${E.join("\n")}\n0\nENDSEC\n0\nEOF\n`;
- try{await dl.save({filename:"Plans_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".dxf",data:new Blob([dxf],{type:"application/dxf"})});stat("DXF enregistré.")}catch(e){stat("Enregistrement annulé.")}};
+ try{await downloadFile("Plans_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".dxf",new Blob([dxf],{type:"application/dxf"}),"application/dxf");stat("DXF enregistré.")}catch(e){stat("Enregistrement annulé.")}};
 // ---- fiche de commande de verre (fournisseur)
 $("#cmd").onclick=async()=>{
  let dl=null;try{dl=window.claude?await claude.use("downloads"):null}catch(e){}
- if(!dl){stat("L'export n'est pas disponible dans cette vue.");return}
  if(!window.jspdf){stat("Le moteur PDF n'a pas pu se charger.");return}
  if(!preflight())return;
  try{const doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"}),rows=[];let tot=0,n=0;
@@ -575,9 +579,9 @@ $("#cmd").onclick=async()=>{
    r.forEach((v,i)=>{if(i===6)w.forEach((l,k)=>{doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.text(l,X[i]+1,y+k*4.4)});else T(v,X[i]+1,9)});
    doc.setDrawColor(210);doc.line(12,y+h-3.2,282,y+h-3.2);y+=h});
   y+=4;T(`${n} pièce(s) - surface totale ${tot.toFixed(2).replace(".",",")} m²`,12,10,1);
-  await dl.save({filename:"Commande_verre_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".pdf",data:doc.output("blob")});stat("Commande de verre enregistrée.")
+  await downloadFile("Commande_verre_"+(PR.meta.projet||"douche").replace(/[^A-Za-z0-9_-]+/g,"_")+".pdf",doc.output("blob"),"application/pdf");stat("Commande de verre enregistrée.");
  }catch(e){stat(e&&e.code==="declined"?"Enregistrement annulé.":"L'export a échoué : réessayez.")}};
 $("#pdf").onclick=exportPdf;
-(async()=>{try{const d=window.claude?await claude.use("downloads"):null;if(d){$("#pdf").classList.remove("hide");$("#dxf").classList.remove("hide");$("#cmd").classList.remove("hide");$("#dvPdf").classList.remove("hide")}}catch(e){}})();
+["pdf","dxf","cmd","dvPdf"].forEach(id=>$("#"+id).classList.remove("hide"));
 sync();render();
 </script></body></html>
