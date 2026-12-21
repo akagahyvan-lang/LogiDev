@@ -23,6 +23,7 @@ th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--mu)}
 figcaption{font-size:13px;margin-top:4px}
 svg{width:100%;height:auto;display:block;overflow:visible}
 svg text{fill:var(--tx);font-size:11px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .al{font-size:13px;border-color:var(--ho)}
 #pl{flex-wrap:nowrap;overflow-x:auto}#pl figure{flex:1 0 110px;max-width:none}
 button{font:inherit;padding:8px 12px;border:1px solid var(--ac);border-radius:6px;background:var(--ac);color:#fff;margin-top:8px}
@@ -187,7 +188,7 @@ function persp(){
  const x0=xd-44,y0=-H-12;
  return `<figure><svg viewBox='${x0} ${y0} ${L1*c+14-x0} ${yy+24-y0}'>${o}</svg><figcaption><b>Perspective</b> · ● poignée (bouton) · ○ trous des galets (rail) · * passage libre : P1 ${r(A.pl)} cm / P2 ${r(B.pl)} cm</figcaption></figure>`}
 function calc(){
- const ps=pieces(),A=[],wm=v('wmax'),hm=v('hmax'),dm=v('dmin');
+ const A=[],wm=v('wmax'),hm=v('hmax'),dm=v('dmin');
  if(v('L1')<=0)A.push('Ouverture 1 : saisissez une largeur supérieure à 0 cm.');
  if(v('L2')<=0)A.push('Ouverture 2 : saisissez une largeur supérieure à 0 cm.');
  if(v('H')<=0)A.push('Hauteur totale : saisissez une hauteur supérieure à 0 cm.');
@@ -199,8 +200,16 @@ function calc(){
   $('rec').textContent='Mesures invalides : corrigez les ouvertures et la hauteur.';
   return;
  }
+ const ps=pieces(),badShape=c=>c.w<=0||c.h<=0||c.wbot<=0||c.wtop<=0||c.hl<=0||c.hr<=0;
+ if(ps.some(badShape)){
+  $('al').innerHTML='<div class="card al">⚠ Les mesures produisent au moins une pièce de largeur ou de hauteur nulle/négative. Vérifiez les ouvertures et les déductions.</div>';
+  $('tb').innerHTML='';
+  $('pl').innerHTML='';
+  $('vw').innerHTML='';
+  $('rec').textContent='Géométrie impossible : corrigez les mesures avant de consulter les plans.';
+  return;
+ }
  ps.forEach(c=>{
-  if(c.w<=0||c.h<=0)A.push(c.nom+' : dimension nulle ou négative, ouverture trop petite.');
   if(wm&&c.w>wm)A.push(c.nom+' : largeur '+c.w+' > max '+wm+' cm.');
   if(hm&&c.h>hm)A.push(c.nom+' : hauteur '+c.h+' > max '+hm+' cm.');
   c.holes.forEach(o=>{const q=o.d/2;

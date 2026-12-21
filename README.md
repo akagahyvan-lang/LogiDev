@@ -25,9 +25,10 @@ Pour héberger le site, publier le contenu du dépôt sur un hébergement statiq
 
 - Les applications sont autonomes : leurs projets, réglages et données ne constituent pas une base partagée entre les outils.
 - Plusieurs fonctions utilisent le stockage du navigateur (`localStorage`). Éviter le mode de navigation privée pour les données à conserver, exporter régulièrement les sauvegardes disponibles et ne pas effacer les données du site sans sauvegarde.
-- L’application de devis contient une option de configuration Firebase pour la connexion et la synchronisation. Cette configuration nécessite un projet Firebase correctement préparé ; elle n’est pas fournie dans le dépôt.
+- L’application de devis contient une option de configuration Firebase pour la connexion et la synchronisation. Cette configuration nécessite un projet Firebase correctement préparé ; elle n’est pas fournie dans le dépôt. Les règles proposées limitent les accès Firestore à l’UID du compte Firebase de l’entreprise : remplacez le marqueur par cet UID avant de publier les règles.
+- Les comptes PIN de l’application de devis contrôlent l’interface côté navigateur uniquement et ne constituent pas une sécurité serveur. La synchronisation utilise le compte Firebase de l’entreprise autorisé par Firestore. Les rôles distincts et les données sensibles nécessitent une authentification et des règles côté serveur avant tout déploiement multi-utilisateur.
 - Certaines bibliothèques d’export et polices sont chargées depuis des CDN. Une connexion Internet peut être nécessaire.
-- Les exports PDF/DXF du configurateur de parois dépendent de l’environnement d’exécution et des API de téléchargement auxquelles le code fait appel. Le PDF de l’outil 90° peut être obtenu par **Imprimer → Enregistrer au format PDF**.
+- Les exports PDF/DXF du configurateur de parois nécessitent les bibliothèques PDF chargées depuis un CDN. Les téléchargements utilisent le navigateur, ou l’environnement hôte lorsqu’il fournit une API dédiée. Le PDF de l’outil 90° peut être obtenu par **Imprimer → Enregistrer au format PDF**.
 - Les deux fichiers PDF scannés sont volumineux ; leur ouverture ou leur téléchargement peut prendre du temps.
 
 ## Limites fonctionnelles connues
@@ -51,19 +52,29 @@ L’évolution doit préserver les applications actuelles et progresser par éta
 
 Les sorties destinées à la commande ou à la fabrication doivent être vérifiées par un professionnel et confrontées aux plans, mesures de chantier et fiches des fabricants.
 
+## Vérifications automatiques
+
+À la racine du dépôt, exécuter `python3 tests/check_static_site.py`. Le contrôle vérifie la syntaxe des scripts JavaScript intégrés avec Node.js et la présence des liens et ressources locaux. Il est également exécuté par GitHub Actions lors des push et des pull requests. Les calculs de dimensionnement et les fichiers exportés doivent toujours être vérifiés avec des cas métier représentatifs avant utilisation en fabrication.
+
 ## Structure actuelle
 
-Le projet est principalement composé de pages HTML autonomes avec CSS et JavaScript intégrés. Il ne contient pas actuellement de chaîne de compilation, de gestionnaire de paquets ou de tests automatisés.
+Le projet est principalement composé de pages HTML autonomes avec CSS et JavaScript intégrés. Il n’a pas de chaîne de compilation ni de gestionnaire de paquets. Les vérifications automatisées actuelles couvrent les scripts embarqués et les références locales; elles ne remplacent pas les tests métier.
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── validate-static-site.yml
 ├── index.html
+├── favicon.svg
 ├── index-devis-standalone.html
 ├── Paramétrage des parois de douche 2.html
 ├── Paroi de douche 90° – 2 fixes + 2 coulissants.html
 ├── paroi_90b (9).html
 ├── CamScanner 08-12-2026 14.12.pdf
 ├── CamScanner 08-12-2026 14.18.pdf
+├── tests/
+│   └── check_static_site.py
 └── README.md
 ```
 
